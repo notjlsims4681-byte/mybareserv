@@ -1,39 +1,28 @@
-import express from "express";
-import { createServer } from "node:http";
-import { createBareServer } from "@tomphttp/bare-server-node";
-import cors from "cors";
+import { createBareServer } from '@tomphttp/bare-server-node';
+import http from 'node:http';
 
-// This creates the bare server path
-const bare = createBareServer("/bare/");
-const app = express();
+// Initialize the Bare engine
+const bare = createBareServer('/');
+const server = http.createServer();
 
-app.use(cors());
-
-// A simple test page so we know it's awake
-app.get("/", (req, res) => {
-  res.send("Blackhole Backend is Online and Ready!");
+server.on('request', (req, res) => {
+    if (bare.shouldRoute(req)) {
+        bare.routeRequest(req, res);
+    } else {
+        res.writeHead(400);
+        res.end('Not found.');
+    }
 });
 
-const server = createServer();
-
-server.on("request", (req, res) => {
-  if (bare.shouldRoute(req)) {
-    bare.routeRequest(req, res);
-  } else {
-    app(req, res);
-  }
+server.on('upgrade', (req, socket, head) => {
+    if (bare.shouldRoute(req)) {
+        bare.routeUpgrade(req, socket, head);
+    } else {
+        socket.end();
+    }
 });
 
-server.on("upgrade", (req, socket, head) => {
-  if (bare.shouldRoute(req)) {
-    bare.routeUpgrade(req, socket, head);
-  } else {
-    socket.end();
-  }
-});
-
-const port = process.env.PORT || 8080;
-
+const port = process.env.PORT || 10000;
 server.listen({ port }, () => {
-  console.log(`Bare Server running on port ${port}`);
+    console.log(`Modern Bare Server Online on port ${port}`);
 });
